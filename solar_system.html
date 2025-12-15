@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>太陽系模擬動畫 (Solar System Simulation)</title>
+    <style>
+        :root {
+            --sun-size: 80px;
+            --mercury-size: 10px;
+            --venus-size: 18px;
+            --earth-size: 20px;
+            --mars-size: 14px;
+            --jupiter-size: 50px;
+            --saturn-size: 42px;
+            --uranus-size: 30px;
+            --neptune-size: 28px;
+            
+            /* Orbit Radii */
+            --mercury-orbit: 140px;
+            --venus-orbit: 200px;
+            --earth-orbit: 280px;
+            --mars-orbit: 360px;
+            --jupiter-orbit: 500px;
+            --saturn-orbit: 650px;
+            --uranus-orbit: 800px;
+            --neptune-orbit: 920px;
+
+            /* Orbit Speeds (approximate relative ratio) */
+            --mercury-speed: 4s;
+            --venus-speed: 10s;
+            --earth-speed: 16s;
+            --mars-speed: 30s;
+            --jupiter-speed: 100s;
+            --saturn-speed: 250s;
+            --uranus-speed: 700s;
+            --neptune-speed: 1300s;
+        }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            background-color: #050510;
+            background-image: radical-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', sans-serif;
+            color: white;
+        }
+
+        .scene {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            perspective: 1000px; /* Optional: for 3D tilts if desired, keeping flat 2D for clarity */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            zoom: 0.6; /* Zoom out to fit everything */
+        }
+
+        /* Sun */
+        .sun {
+            position: absolute;
+            width: var(--sun-size);
+            height: var(--sun-size);
+            border-radius: 50%;
+            background: radial-gradient(circle at center, #ffd700, #ff8c00, #ff4500);
+            box-shadow: 0 0 60px #ff8c00, 0 0 100px #ff4500;
+            z-index: 10;
+        }
+
+        /* Common Planet & Orbit Styles */
+        .orbit {
+            position: absolute;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            top: 50%;
+            left: 50%;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.05);
+        }
+
+        .planet-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 100%;
+            animation: rotate linear infinite;
+        }
+
+        .planet {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            box-shadow: inset -3px -3px 5px rgba(0,0,0,0.7), 0 0 10px rgba(255,255,255,0.3);
+        }
+
+        /* Specific Planet Configs */
+        .mercury-orbit { width: var(--mercury-orbit); height: var(--mercury-orbit); }
+        .mercury-sys { animation-duration: var(--mercury-speed); width: var(--mercury-orbit); height: var(--mercury-orbit); }
+        .mercury { width: var(--mercury-size); height: var(--mercury-size); background: #a9a9a9; }
+
+        .venus-orbit { width: var(--venus-orbit); height: var(--venus-orbit); }
+        .venus-sys { animation-duration: var(--venus-speed); width: var(--venus-orbit); height: var(--venus-orbit); }
+        .venus { width: var(--venus-size); height: var(--venus-size); background: #e6e6fa; box-shadow: 0 0 10px #e6e6fa; }
+
+        .earth-orbit { width: var(--earth-orbit); height: var(--earth-orbit); }
+        .earth-sys { animation-duration: var(--earth-speed); width: var(--earth-orbit); height: var(--earth-orbit); }
+        .earth { width: var(--earth-size); height: var(--earth-size); background: #4169e1; }
+        
+        /* Moon for Earth */
+        .earth .moon-orbit {
+            width: 34px;
+            height: 34px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .earth .moon {
+            width: 6px;
+            height: 6px;
+            background: #ddd;
+            border-radius: 50%;
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: rotate 2s linear infinite;
+        }
+
+        .mars-orbit { width: var(--mars-orbit); height: var(--mars-orbit); }
+        .mars-sys { animation-duration: var(--mars-speed); width: var(--mars-orbit); height: var(--mars-orbit); }
+        .mars { width: var(--mars-size); height: var(--mars-size); background: #ff4500; }
+
+        .jupiter-orbit { width: var(--jupiter-orbit); height: var(--jupiter-orbit); }
+        .jupiter-sys { animation-duration: var(--jupiter-speed); width: var(--jupiter-orbit); height: var(--jupiter-orbit); }
+        .jupiter { 
+            width: var(--jupiter-size); 
+            height: var(--jupiter-size); 
+            background: radial-gradient(circle at 30% 30%, #d2b48c, #8b4513);
+        }
+
+        .saturn-orbit { width: var(--saturn-orbit); height: var(--saturn-orbit); }
+        .saturn-sys { animation-duration: var(--saturn-speed); width: var(--saturn-orbit); height: var(--saturn-orbit); }
+        .saturn { width: var(--saturn-size); height: var(--saturn-size); background: #f4a460; position: relative; }
+        .saturn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 140%;
+            height: 30%;
+            border: 8px solid rgba(210, 180, 140, 0.6);
+            border-radius: 50%;
+            transform: translate(-50%, -50%) rotate(20deg);
+            box-shadow: 0 0 0 2px rgba(139, 69, 19, 0.3);
+        }
+
+        .uranus-orbit { width: var(--uranus-orbit); height: var(--uranus-orbit); }
+        .uranus-sys { animation-duration: var(--uranus-speed); width: var(--uranus-orbit); height: var(--uranus-orbit); }
+        .uranus { width: var(--uranus-size); height: var(--uranus-size); background: #87ceeb; }
+
+        .neptune-orbit { width: var(--neptune-orbit); height: var(--neptune-orbit); }
+        .neptune-sys { animation-duration: var(--neptune-speed); width: var(--neptune-orbit); height: var(--neptune-orbit); }
+        .neptune { width: var(--neptune-size); height: var(--neptune-size); background: #4682b4; }
+
+        @keyframes rotate {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        /* Stars Background */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .label {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: #ccc;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="stars" id="starfield"></div>
+
+<div class="scene">
+    <div class="sun"></div>
+
+    <!-- Mercury -->
+    <div class="orbit mercury-orbit"></div>
+    <div class="planet-container mercury-sys">
+        <div class="planet mercury" title="Mercury"></div>
+    </div>
+
+    <!-- Venus -->
+    <div class="orbit venus-orbit"></div>
+    <div class="planet-container venus-sys">
+        <div class="planet venus" title="Venus"></div>
+    </div>
+
+    <!-- Earth -->
+    <div class="orbit earth-orbit"></div>
+    <div class="planet-container earth-sys">
+        <div class="planet earth" title="Earth">
+            <div class="moon-orbit"></div> <!-- Visual only guide -->
+            <div class="moon"></div>
+        </div>
+    </div>
+
+    <!-- Mars -->
+    <div class="orbit mars-orbit"></div>
+    <div class="planet-container mars-sys">
+        <div class="planet mars" title="Mars"></div>
+    </div>
+
+    <!-- Jupiter -->
+    <div class="orbit jupiter-orbit"></div>
+    <div class="planet-container jupiter-sys">
+        <div class="planet jupiter" title="Jupiter"></div>
+    </div>
+
+    <!-- Saturn -->
+    <div class="orbit saturn-orbit"></div>
+    <div class="planet-container saturn-sys">
+        <div class="planet saturn" title="Saturn"></div>
+    </div>
+
+    <!-- Uranus -->
+    <div class="orbit uranus-orbit"></div>
+    <div class="planet-container uranus-sys">
+        <div class="planet uranus" title="Uranus"></div>
+    </div>
+
+    <!-- Neptune -->
+    <div class="orbit neptune-orbit"></div>
+    <div class="planet-container neptune-sys">
+        <div class="planet neptune" title="Neptune"></div>
+    </div>
+</div>
+
+<div class="label">Solar System Simulation - Created by AI</div>
+
+<script>
+    // Generate Stars
+    const starfield = document.getElementById('starfield');
+    const starCount = 200;
+
+    for (let i = 0; i < starCount; i++) {
+        const star = document.createElement('div');
+        const size = Math.random() * 2;
+        const x = Math.random() * 100;
+        const y = Math.random() * 100;
+        const duration = Math.random() * 3 + 2;
+        const delay = Math.random() * 3;
+
+        star.style.position = 'absolute';
+        star.style.left = x + '%';
+        star.style.top = y + '%';
+        star.style.width = size + 'px';
+        star.style.height = size + 'px';
+        star.style.background = 'white';
+        star.style.borderRadius = '50%';
+        star.style.opacity = Math.random();
+        star.style.animation = `twinkle ${duration}s infinite ${delay}s alternate`;
+        
+        starfield.appendChild(star);
+    }
+
+    // Add twinkle animation style dynamically
+    const styleSheet = document.createElement("style");
+    styleSheet.innerText = `
+        @keyframes twinkle {
+            from { opacity: 0.2; }
+            to { opacity: 1; }
+        }
+    `;
+    document.head.appendChild(styleSheet);
+</script>
+
+</body>
+</html>
